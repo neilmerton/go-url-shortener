@@ -1,0 +1,13 @@
+{{define "row"}}
+<tr id="row-{{.ShortCode}}">
+    <td>{{.ShortCode}}</td>
+    <td><a href="{{.LongURL}}">{{.LongURL}}</a></td>
+    <td>{{.ClickCount}}</td>
+    <td>{{if .LastClickedAt}}{{.LastClickedAt.Format "2006-01-02 15:04"}}{{else}}&mdash;{{end}}</td>
+    <td>
+        <button hx-get="/links/{{.ShortCode}}/refresh" hx-target="closest tr" hx-swap="outerHTML">
+            Refresh
+        </button>
+    </td>
+</tr>
+{{end}}

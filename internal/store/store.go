@@ -100,6 +100,37 @@ func (s *Store) RecordClick(ctx context.Context, linkID int64, referrer, userAge
 	return err
 }
 
+// ListLinks returns every link with its click stats, most recently created
+// first.
+func (s *Store) ListLinks(ctx context.Context) ([]LinkStats, error) {
+	const q = `
+		SELECT l.id, l.short_code, l.long_url, l.created_at,
+		       COUNT(c.id), MAX(c.clicked_at)
+		FROM links l
+		LEFT JOIN clicks c ON c.link_id = l.id
+		GROUP BY l.id
+		ORDER BY l.created_at DESC`
+
+	rows, err := s.pool.Query(ctx, q)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+
+	var stats []LinkStats
+	for rows.Next() {
+		var ls LinkStats
+		if err := rows.Scan(&ls.ID, &ls.ShortCode, &ls.LongURL, &ls.CreatedAt, &ls.ClickCount, &ls.LastClickedAt); err != nil {
+			return nil, err
+		}
+		stats = append(stats, ls)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return stats, nil
+}
+
 func (s *Store) GetLinkStats(ctx context.Context, shortCode string) (LinkStats, error) {
 	const q = `
 		SELECT l.id, l.short_code, l.long_url, l.created_at,

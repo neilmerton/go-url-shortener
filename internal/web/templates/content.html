@@ -1,0 +1,42 @@
+{{define "content"}}
+<div id="page">
+    <h1>go-url-shortener</h1>
+
+    <form hx-post="/links" hx-target="#page" hx-swap="outerHTML">
+        <label>
+            URL
+            <input type="url" name="url" placeholder="https://example.com" required>
+        </label>
+        <label>
+            Custom alias (optional)
+            <input type="text" name="custom_code" placeholder="my-link">
+        </label>
+        <button type="submit">Shorten</button>
+    </form>
+
+    {{if .Error}}
+    <p class="banner error">{{.Error}}</p>
+    {{end}}
+
+    {{if .Result}}
+    <p class="banner result">
+        Short link created: <a href="{{.Result.ShortURL}}">{{.Result.ShortURL}}</a> &rarr; {{.Result.LongURL}}
+    </p>
+    {{end}}
+
+    <table>
+        <thead>
+            <tr>
+                <th>Code</th>
+                <th>URL</th>
+                <th>Clicks</th>
+                <th>Last click</th>
+                <th></th>
+            </tr>
+        </thead>
+        <tbody id="links-body">
+            {{range .Links}}{{template "row" .}}{{end}}
+        </tbody>
+    </table>
+</div>
+{{end}}

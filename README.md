@@ -9,7 +9,9 @@ cmd/server/main.go     entrypoint: config -> DB pool -> router -> HTTP server, g
 internal/config        env var loading
 internal/store         pgx-backed data access (links, clicks)
 internal/shortener     short code generation + validation (pure, no DB)
-internal/httpapi       chi router + HTTP handlers
+internal/linksvc       shared "create a link" orchestration, used by both the JSON API and the web UI
+internal/httpapi       chi router + JSON API handlers
+internal/web           htmx-driven web UI: templates, static assets, form/redirect handlers
 migrations             golang-migrate SQL migrations
 ```
 
@@ -59,13 +61,19 @@ migrations             golang-migrate SQL migrations
 
 - `GET /healthz` — `200` if the DB is reachable, `503` otherwise.
 
+## Web UI
+
+`GET /` serves a browser UI: a form to create a short link, a table of every link created so far (short code, target URL, click count, last click), and a per-row "Refresh" button. It's built with [htmx](https://htmx.org) — the form and refresh button swap in server-rendered HTML fragments (`internal/web/templates`) without a page reload or any client-side JS framework.
+
+`htmx.min.js` is vendored into `internal/web/static/` (downloaded once from the official htmx distribution) and embedded into the Go binary via `go:embed`, rather than loaded from a CDN — no external asset dependency at runtime, and it works the same in the container build.
+
 ## Testing
 
 ```
 make test
 ```
 
-Unit tests (`internal/shortener`) need no database. Integration tests (`internal/store`, `internal/httpapi`) run against the `DATABASE_URL` in `.env` / the environment and skip automatically if it isn't set. They clean up the rows they create.
+Unit tests (`internal/shortener`) need no database. Integration tests (`internal/store`, `internal/linksvc`, `internal/httpapi`, `internal/web`) run against the `DATABASE_URL` in `.env` / the environment and skip automatically if it isn't set. They clean up the rows they create.
 
 ## Docker
 

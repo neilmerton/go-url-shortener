@@ -2,7 +2,6 @@
 package httpapi
 
 import (
-	"context"
 	"encoding/json"
 	"errors"
 	"log"
@@ -13,11 +12,11 @@ import (
 	"github.com/go-chi/chi/v5"
 	"github.com/go-chi/chi/v5/middleware"
 
+	"github.com/neilmerton/go-url-shortener/internal/linksvc"
 	"github.com/neilmerton/go-url-shortener/internal/shortener"
 	"github.com/neilmerton/go-url-shortener/internal/store"
+	"github.com/neilmerton/go-url-shortener/internal/web"
 )
-
-const maxGenerateAttempts = 5
 
 type Server struct {
 	store   *store.Store
@@ -37,6 +36,8 @@ func NewRouter(s *store.Store, baseURL string) http.Handler {
 	r.Post("/api/links", srv.handleCreateLink)
 	r.Get("/api/links/{code}", srv.handleGetLinkStats)
 	r.Get("/{code}", srv.handleRedirect)
+
+	web.Mount(r, s, srv.baseURL)
 
 	return r
 }
@@ -68,37 +69,18 @@ func (s *Server) handleCreateLink(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	if err := shortener.ValidateURL(req.URL); err != nil {
-		writeError(w, http.StatusBadRequest, err.Error())
-		return
-	}
-
-	var link store.Link
-	if req.CustomCode != "" {
-		if err := shortener.ValidateAlias(req.CustomCode); err != nil {
+	link, err := linksvc.CreateLink(r.Context(), s.store, req.URL, req.CustomCode)
+	if err != nil {
+		switch {
+		case errors.Is(err, shortener.ErrInvalidURL), errors.Is(err, shortener.ErrInvalidAlias):
 			writeError(w, http.StatusBadRequest, err.Error())
-			return
-		}
-
-		l, err := s.store.CreateLink(r.Context(), req.CustomCode, req.URL)
-		if err != nil {
-			if errors.Is(err, store.ErrDuplicateCode) {
-				writeError(w, http.StatusConflict, "custom_code is already taken")
-				return
-			}
+		case errors.Is(err, store.ErrDuplicateCode):
+			writeError(w, http.StatusConflict, "custom_code is already taken")
+		default:
 			log.Printf("create link: %v", err)
 			writeError(w, http.StatusInternalServerError, "failed to create link")
-			return
 		}
-		link = l
-	} else {
-		l, err := s.createLinkWithGeneratedCode(r.Context(), req.URL)
-		if err != nil {
-			log.Printf("create link: %v", err)
-			writeError(w, http.StatusInternalServerError, "failed to create link")
-			return
-		}
-		link = l
+		return
 	}
 
 	writeJSON(w, http.StatusCreated, linkResponse{
@@ -107,28 +89,6 @@ func (s *Server) handleCreateLink(w http.ResponseWriter, r *http.Request) {
 		LongURL:   link.LongURL,
 		CreatedAt: link.CreatedAt,
 	})
-}
-
-// createLinkWithGeneratedCode retries a handful of times on random short
-// code collisions, which are rare given the code space but possible.
-func (s *Server) createLinkWithGeneratedCode(ctx context.Context, longURL string) (store.Link, error) {
-	var lastErr error
-	for attempt := 0; attempt < maxGenerateAttempts; attempt++ {
-		code, err := shortener.GenerateCode()
-		if err != nil {
-			return store.Link{}, err
-		}
-
-		link, err := s.store.CreateLink(ctx, code, longURL)
-		if err == nil {
-			return link, nil
-		}
-		if !errors.Is(err, store.ErrDuplicateCode) {
-			return store.Link{}, err
-		}
-		lastErr = err
-	}
-	return store.Link{}, lastErr
 }
 
 func (s *Server) handleRedirect(w http.ResponseWriter, r *http.Request) {

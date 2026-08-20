@@ -7,7 +7,13 @@
       "Bash(brew install *)",
       "Bash(neon projects *)",
       "Bash(neon orgs *)",
-      "Bash(neon connection-string *)"
+      "Bash(neon connection-string *)",
+      "Bash(go build *)",
+      "Bash(gofmt -l .)",
+      "Bash(go vet *)",
+      "Bash(go test *)",
+      "Bash(curl -s -X POST localhost:8080/api/links -d '{\"url\":\"https://example.com/json-check\"}')",
+      "Bash(curl -s -o /dev/null -w \"healthz: %{http_code}\\\\n\" localhost:8080/healthz)"
     ]
   }
 }

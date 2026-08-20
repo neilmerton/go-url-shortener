@@ -4,6 +4,7 @@
     "healthz",
     "httpapi",
     "joho",
+    "linksvc",
     "neilmerton"
   ]
 }

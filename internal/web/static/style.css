@@ -1,0 +1,64 @@
+body {
+    font-family: system-ui, sans-serif;
+    max-width: 720px;
+    margin: 2rem auto;
+    padding: 0 1rem;
+    color: #1a1a1a;
+}
+
+form {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 1rem;
+    align-items: flex-end;
+    margin-bottom: 1rem;
+}
+
+label {
+    display: flex;
+    flex-direction: column;
+    font-size: 0.85rem;
+    gap: 0.25rem;
+}
+
+input {
+    padding: 0.4rem;
+    font-size: 1rem;
+}
+
+button {
+    padding: 0.5rem 1rem;
+    cursor: pointer;
+}
+
+.banner {
+    padding: 0.6rem 0.8rem;
+    border-radius: 4px;
+    margin-bottom: 1rem;
+}
+
+.banner.result {
+    background: #e6f4ea;
+    border: 1px solid #a8d5b5;
+}
+
+.banner.error {
+    background: #fbeaea;
+    border: 1px solid #e5a9a9;
+}
+
+table {
+    width: 100%;
+    border-collapse: collapse;
+}
+
+th, td {
+    text-align: left;
+    padding: 0.4rem 0.5rem;
+    border-bottom: 1px solid #ddd;
+    font-size: 0.9rem;
+}
+
+td a {
+    word-break: break-all;
+}
