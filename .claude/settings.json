@@ -1,0 +1,13 @@
+{
+  "permissions": {
+    "allow": [
+      "Bash(go version *)",
+      "Bash(neon --version)",
+      "Bash(brew list *)",
+      "Bash(brew install *)",
+      "Bash(neon projects *)",
+      "Bash(neon orgs *)",
+      "Bash(neon connection-string *)"
+    ]
+  }
+}
